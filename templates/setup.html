@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ brand }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="guest">
+<header class="brandbar"><span class="brand-name">{{ brand }}</span></header>
+<main class="wrap center">
+  <div class="hero" style="margin-top:28px">
+    <p class="welcome">أهلاً ومرحباً بكم</p>
+    <h1 class="event-name">صور المناسبة</h1>
+    <p class="lead">الموقع لسه ما تجهّز. المصوّر يضبط مجلد الصور أول.</p>
+  </div>
+  <p class="hint">للمصوّر: <a class="mono" href="{{ url_for('admin_home') }}">/admin</a></p>
+</main>
+<footer class="site-footer"><span>{{ brand }}</span></footer>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة التحكم — {{ brand }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="admin">
+<header class="brandbar">
+  <span class="brand-name">{{ brand }}</span>
+  <form method="post" action="{{ url_for('admin_logout') }}" style="display:inline; margin-inline-start:12px">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-sm" style="background:transparent;color:#fff;border:1px solid #4a4340;padding:4px 10px" type="submit">خروج</button>
+  </form>
+</header>
+<div class="admin-wrap">
+
+  {% if error %}<div class="notice err">{{ error }}</div>{% endif %}
+
+  <div class="card">
+    <h2>الرابط الثابت</h2>
+    <p class="small">هذا رابط الضيوف، وهو نفسه الباركود. لا يتغيّر أبداً مهما بدّلت المجلد أو أعدت الفهرسة.</p>
+    <p class="mono" style="font-size:14px;margin:8px 0"><a href="{{ url }}" target="_blank">{{ url }}</a></p>
+    <div class="row">
+      <a class="btn btn-primary btn-sm" href="{{ url_for('qr_page') }}" target="_blank">رمز QR للطباعة</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url }}" target="_blank">فتح صفحة الضيف</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>مجلد الصور</h2>
+    <form method="post" action="{{ url_for('admin_set_folder') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="ref">رابط مجلد Google Drive</label>
+        <input id="ref" type="text" name="ref" placeholder="https://drive.google.com/drive/folders/..."
+               value="{{ event.source_ref if event else '' }}" required>
+        <span class="small">اترك المجلد <strong>خاصاً</strong> — لا تفتح المشاركة ولا ترسل الرابط لأحد. الموقع يقرأ الصور من حسابك عبر الجسر الآمن.</span>
+      </div>
+      <div class="field">
+        <label for="name">اسم يظهر للضيوف</label>
+        <input id="name" type="text" name="name" value="{{ event.name if event else site_name }}">
+      </div>
+      <div class="field">
+        <label for="threshold">حساسية المطابقة (0.35 أوسع، 0.50 أدق)</label>
+        <input id="threshold" type="number" name="threshold" step="0.01" min="0.1" max="0.9"
+               value="{{ '%.2f' % event.threshold if event else '%.2f' % default_threshold }}">
+      </div>
+      <input type="hidden" name="kind" value="drive">
+      <button class="btn btn-primary" type="submit">حفظ المجلد</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>الفهرسة</h2>
+    <p class="small">
+      {% if event %}{{ photo_count }} صورة · {{ face_count }} وجه في الفهرس{% else %}لم يُضبط مجلد بعد{% endif %}
+    </p>
+    <div class="row" style="margin-top:10px">
+      <form method="post" action="{{ url_for('admin_index') }}" id="index-form">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="force" value="0">
+        <button class="btn btn-primary btn-sm" type="submit" {% if not event %}disabled{% endif %}>فهرسة الجديد</button>
+      </form>
+      <form method="post" action="{{ url_for('admin_index') }}" id="reindex-form">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="force" value="1">
+        <button class="btn btn-ghost btn-sm" type="submit" {% if not event %}disabled{% endif %}>إعادة فهرسة الكل</button>
+      </form>
+    </div>
+    <div id="job" style="margin-top:16px">
+      <p class="small" id="job-text">—</p>
+      <div class="bar"><i id="job-bar"></i></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>طريقة العمل</h2>
+    <ol class="small" style="line-height:2;padding-inline-start:18px;margin:0">
+      <li>صوّر المناسبة.</li>
+      <li>ارفع الصور على نفس مجلد درايف.</li>
+      <li>اضغط «فهرسة الجديد».</li>
+      <li>الباركود نفسه يشتغل مع الضيوف، كل مرة.</li>
+    </ol>
+  </div>
+</div>
+<footer class="site-footer"><span>{{ brand }}</span></footer>
+
+<script>
+  function startIndex(form) {
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      fetch(form.action, { method: "POST", body: new FormData(form) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (!j.ok) { alert(j.message || "تعذر بدء الفهرسة"); } });
+    });
+  }
+  startIndex(document.getElementById("index-form"));
+  startIndex(document.getElementById("reindex-form"));
+
+  function tick() {
+    fetch("{{ url_for('admin_status') }}", { headers: { "Accept": "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var job = j.job, text = document.getElementById("job-text"), bar = document.getElementById("job-bar");
+        if (!job) { text.textContent = "لم تبدأ الفهرسة بعد."; return; }
+        var pct = job.total ? Math.round(100 * job.done / job.total) : (job.state === "done" ? 100 : 0);
+        text.textContent = job.state + " — " + job.done + "/" + job.total + " صورة، " +
+          job.faces + " وجه، " + (job.errors || 0) + " خطأ" + (job.message ? " — " + job.message : "");
+        bar.style.width = pct + "%";
+      })
+      .catch(function () {});
+  }
+  tick();
+  setInterval(tick, 2500);
+</script>
+</body>
+</html>

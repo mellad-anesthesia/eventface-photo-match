@@ -1,0 +1,7 @@
+data/
+testset*/
+eval/report*.json
+__pycache__/
+*.pyc
+.venv/
+.git/

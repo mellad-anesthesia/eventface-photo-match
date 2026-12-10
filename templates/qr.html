@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رمز QR — {{ event.name }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<style>
+  body{background:#fff}
+  .sheet{max-width:520px;margin:0 auto;padding:36px 24px;text-align:center}
+  .sheet h1{font-size:30px;margin:6px 0 4px}
+  .sheet img{width:300px;height:300px;margin:18px auto;display:block}
+  .steps{font-size:17px;line-height:2;color:#5b544d}
+  @media print{.noprint{display:none}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="brand-name" style="letter-spacing:1px">{{ brand }}</div>
+  <h1>{{ event.name }}</h1>
+  <p class="steps">امسح الرمز بكاميرا الجوال<br>والتقط سيلفي لتجد صورك</p>
+  <img src="{{ url_for('qr_png', event_id=event.id) }}" alt="QR">
+  <p class="mono" style="font-size:12px;direction:ltr">{{ url }}</p>
+  <p class="noprint"><button class="btn btn-primary btn-sm" onclick="window.print()">طباعة</button></p>
+</div>
+</body>
+</html>

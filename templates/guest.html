@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4a1e3d">
+<title>{{ event.name }} — {{ brand }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="guest">
+
+<header class="brandbar">
+  <span class="brand-name">{{ brand }}</span>
+</header>
+
+<main class="wrap">
+  <section id="start">
+    <div class="hero">
+      <p class="welcome">أهلاً ومرحباً بكم</p>
+      <h1 class="event-name">{{ event.name }}</h1>
+      <p class="lead">ضع صورتك للمزامنة، ونرسل لك صورك التي ظهرت فيها.</p>
+    </div>
+
+    <div class="upload-card">
+      <p class="upload-title">صورتك فقط، والباقي علينا</p>
+      <p class="lead">التقط سيلفي الآن أو اختر صورة من معرض جوالك.</p>
+      <div class="actions">
+        <button id="btn-camera" class="btn btn-primary" type="button">
+          <svg class="ico" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
+            <path fill="currentColor" d="M9 3.5 7.9 5.2H5.2A2.7 2.7 0 0 0 2.5 7.9v9.4a2.7 2.7 0 0 0 2.7 2.7h13.6a2.7 2.7 0 0 0 2.7-2.7V7.9a2.7 2.7 0 0 0-2.7-2.7h-2.7L15 3.5H9Zm3 5.1a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 0 1 0-10.4Zm0 2a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z"/>
+          </svg> التقط سيلفي
+        </button>
+        <button id="btn-gallery" class="btn btn-ghost" type="button">اختر صورة من المعرض</button>
+      </div>
+      <p class="hint">الوجه وحده في الصورة، بإضاءة جيدة، وبدون نظارة شمسية.</p>
+    </div>
+  </section>
+
+  <section id="loading" class="hidden center">
+    <div class="spinner" aria-hidden="true"></div>
+    <p class="lead">جاري البحث عن صورك…</p>
+    <p class="hint">قد يستغرق بضع ثوانٍ.</p>
+  </section>
+
+  <section id="results" class="hidden">
+    <div class="result-head">
+      <h2 id="result-title"></h2>
+      <a id="btn-all" class="btn btn-primary btn-sm" href="#">تحميل الكل (ZIP)</a>
+    </div>
+    <div id="grid" class="grid"></div>
+    <button id="btn-again" class="btn btn-ghost wide" type="button">بحث بصورة أخرى</button>
+  </section>
+
+  <section id="empty" class="hidden center">
+    <svg class="state-icon" viewBox="0 0 24 24" width="52" height="52" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <circle cx="9" cy="10" r="1.1" fill="currentColor"/><circle cx="15" cy="10" r="1.1" fill="currentColor"/>
+      <path d="M8.6 15.2c1.9 1.2 4.9 1.2 6.8 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+    <h2>لم نجد صوراً لك</h2>
+    <p class="hint" id="empty-msg">جرّب صورة أوضح: الوجه كامل، إضاءة جيدة، وبدون أشخاص آخرين في الصورة.</p>
+    <button id="btn-retry" class="btn btn-primary" type="button">حاول مرة أخرى</button>
+  </section>
+
+  <section id="error" class="hidden center">
+    <svg class="state-icon" viewBox="0 0 24 24" width="52" height="52" aria-hidden="true">
+      <path d="M12 3.6 21 19.4H3L12 3.6Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M12 9.4v4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="12" cy="16.6" r="1" fill="currentColor"/>
+    </svg>
+    <h2>حدث خطأ</h2>
+    <p class="hint" id="error-msg"></p>
+    <button id="btn-error-retry" class="btn btn-ghost" type="button">إعادة المحاولة</button>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <span>{{ brand }}</span>
+  <span class="dot">•</span>
+  <span>صورك تظهر لك فقط، ولا نحتفظ بالسيلفي.</span>
+</footer>
+
+<input type="file" id="file-camera" accept="image/*" capture="user" hidden>
+<input type="file" id="file-gallery" accept="image/*" hidden>
+
+<script>
+  window.EVENT_ID = {{ event.id | tojson }};
+  window.EVENT_NAME = {{ event.name | tojson }};
+</script>
+<script src="{{ url_for('static', filename='guest.js') }}"></script>
+</body>
+</html>
