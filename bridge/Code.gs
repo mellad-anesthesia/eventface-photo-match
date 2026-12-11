@@ -70,7 +70,7 @@ function collect(folder, out, depth) {
   while (files.hasNext()) {
     var f = files.next();
     var name = f.getName();
-    if (/\.(jpe?g|png|webp|bmp|tiff?)$/i.test(name)) {
+    if (/\.(jpe?g|png|webp|bmp|tiff?|hei[cf])$/i.test(name)) {
       out.push({id: f.getId(), name: name, size: f.getSize()});
     }
   }
