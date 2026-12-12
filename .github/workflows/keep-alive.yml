@@ -1,0 +1,36 @@
+# يبقي موقع المناسبة صاحياً على خطة Render المجانية.
+# الخطة المجانية تُنيم الخدمة بعد ~١٥ دقيقة بلا زيارات، وأول زائر بعدها ينتظر
+# شاشة "جاري التشغيل" من Render. هذه المهمة تزور الموقع كل ٥ دقائق فتبقى الخدمة صاحية.
+#
+# لماذا هنا: هذا المستودع عام، فدقائق GitHub Actions فيه مجانية بلا سقف.
+# لا أسرار ولا مفاتيح في هذه المهمة؛ تطلب صفحة عامة فقط.
+name: keep-alive
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'      # كل ٥ دقائق (GitHub قد يؤخّرها دقائق تحت الضغط)
+  workflow_dispatch:            # تشغيل يدوي عند الحاجة
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake the site and confirm it answers
+        run: |
+          set -u
+          url="https://eventface.onrender.com/healthz"
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$url" || echo 000)
+            echo "attempt $attempt -> HTTP $code"
+            if [ "$code" = "200" ]; then
+              exit 0
+            fi
+            sleep 25
+          done
+          echo "the site did not answer 200 after three attempts"
+          exit 1
