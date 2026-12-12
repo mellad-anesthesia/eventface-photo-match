@@ -1,0 +1,23 @@
+# شبكة أمان مستقلة عن المهمة الأولى: لو تأخّرت جدولة واحدة، تصل الأخرى.
+# نفس الفكرة: زيارة دورية لصفحة عامة، بلا أسرار.
+name: keepalive-backup
+
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: keepalive-backup
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: ping
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 https://eventface.onrender.com/healthz || true)
+          echo "healthz -> $code"
+          test "$code" = "200"
