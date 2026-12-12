@@ -7,6 +7,7 @@
 على السيرفر:      gunicorn -w 1 -k gthread --threads 8 -t 300 app:app
 """
 import base64
+import gc
 import hashlib
 import hmac
 import io
@@ -120,6 +121,15 @@ def thumb_path(photo_id):
     return os.path.join(d, "%d.jpg" % photo_id)
 
 
+def _trim_memory():
+    """يعيد الذاكرة المحرّرة إلى النظام بدل احتجازها."""
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except Exception:
+        pass
+
+
 def write_thumb(photo_id, bgr):
     h, w = bgr.shape[:2]
     scale = min(1.0, float(THUMB_MAX_SIDE) / float(max(h, w)))
@@ -197,6 +207,9 @@ def index_site(force=False):
         db.prune_photos(SITE_ID, seen)
         db.finish_job(job_id, "done")
         persist.save(DATA_DIR)
+        # persist.save يجلب مكتبة الرفع كاملة إلى الذاكرة؛ نعيد ما تحرّر إلى النظام فوراً
+        gc.collect()
+        _trim_memory()
         return job_id
     finally:
         _index_lock.release()
