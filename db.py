@@ -59,6 +59,16 @@ CREATE TABLE IF NOT EXISTS sessions(
 """
 
 
+class _ClosingConnection(sqlite3.Connection):
+    """`with conn:` يثبّت المعاملة فقط ولا يغلق الاتصال؛ نغلقه هنا فوراً."""
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            return super().__exit__(exc_type, exc, tb)
+        finally:
+            self.close()
+
+
 class DB:
     def __init__(self, path):
         self.path = path
@@ -71,7 +81,7 @@ class DB:
                 pass
 
     def _conn(self):
-        c = sqlite3.connect(self.path, timeout=30)
+        c = sqlite3.connect(self.path, timeout=30, factory=_ClosingConnection)
         c.row_factory = sqlite3.Row
         return c
 
