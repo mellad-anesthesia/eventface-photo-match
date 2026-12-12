@@ -92,8 +92,38 @@ def image_size(data):
         return None
 
 
+# مقاييس الفكّ المخفَّضة داخل مفكّك JPEG نفسه (DCT scaling).
+# بدونها تُفكّ صورة ٢٤ ميغابكسل كاملة = ٧٢ ميجا في الذاكرة دفعة واحدة.
+_CV_REDUCED = (
+    (1, cv2.IMREAD_COLOR),
+    (2, cv2.IMREAD_REDUCED_COLOR_2),
+    (4, cv2.IMREAD_REDUCED_COLOR_4),
+    (8, cv2.IMREAD_REDUCED_COLOR_8),
+)
+
+
+def _decode_pil(data, limit):
+    """احتياط لمن لا يقرأه OpenCV (HEIC مثلاً)."""
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            try:
+                im.draft("RGB", (2048, 2048))
+            except Exception:
+                pass
+            w, h = im.size
+            if w <= 0 or h <= 0:
+                return None
+            if w * h > limit:
+                sc = (float(limit) / float(w * h)) ** 0.5
+                im = im.resize((max(1, int(w * sc)), max(1, int(h * sc))), Image.BILINEAR)
+            im = im.convert("RGB")
+            return np.asarray(im)[:, :, ::-1].copy()
+    except Exception:
+        return None
+
+
 def decode_image(data, max_pixels=None):
-    """bytes -> BGR ndarray أو None. يرفض الصور الأكبر من السقف قبل فكّها."""
+    """bytes -> BGR ndarray أو None. يختار مقياس الفكّ من الترويسة، فلا تُحمَّل صورة ضخمة كاملة."""
     if not data:
         return None
     size = image_size(data)
@@ -101,12 +131,32 @@ def decode_image(data, max_pixels=None):
         return None
     limit = MAX_IMAGE_PIXELS if max_pixels is None else int(max_pixels)
     w, h = size
-    if w <= 0 or h <= 0 or (w * h) > limit:
+    if w <= 0 or h <= 0:
         return None
+    pixels = w * h
+    if pixels > limit:
+        target = limit * 2
+        scale = 1
+        for r, _flag in _CV_REDUCED[1:]:
+            if pixels // (r * r) <= target:
+                scale = r
+                break
+        else:
+            scale = 8
+    else:
+        scale = 1
     arr = np.frombuffer(data, dtype=np.uint8)
     if arr.size == 0:
         return None
-    return cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    img = cv2.imdecode(arr, dict(_CV_REDUCED)[scale])
+    if img is None:
+        return _decode_pil(data, limit)
+    hh, ww = img.shape[:2]
+    if hh * ww > limit:
+        sc = (float(limit) / float(hh * ww)) ** 0.5
+        img = cv2.resize(img, (max(1, int(ww * sc)), max(1, int(hh * sc))),
+                         interpolation=cv2.INTER_AREA)
+    return img
 
 
 def cosine(query, matrix):
