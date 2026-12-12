@@ -163,7 +163,7 @@ Dockerfile              Ready-to-run image
 - **About 3 seconds per photo download**, because each original comes through Apps Script. The ZIP download is the better path for a guest who wants everything.
 - **No HEIC.** iPhone default photos have to be exported or converted first. Supported: JPG, PNG, WebP, BMP, TIFF.
 - **Accuracy depends on the photos.** Clear, well lit, front facing, several photos per person. Profile shots, sunglasses, masks, or small distant faces will miss.
-- **The free Render tier sleeps** after 15 minutes idle, so the first visit afterwards waits about 18 seconds. Any host with a persistent process avoids this.
+- **The free Render tier sleeps** after 15 minutes idle, so the first visit afterwards waits for the container to start (measured: 19.7 s cold, 0.2-0.6 s warm). The workflow in `.github/workflows/keep-alive.yml` pings the site every five minutes so it never goes cold. GitHub's scheduler is best-effort, so a rare gap is still possible; a paid always-on instance removes it entirely.
 - **The index needs persistent storage.** On hosts without a disk, set `HF_TOKEN` and `HF_INDEX_REPO` or the index is lost on redeploy and has to be rebuilt.
 - **Rate limits live in memory**: 12 matches per minute per browser, 180 per minute per IP, 10 login attempts. They reset on restart and apply per instance.
 - **One worker only**, for the reason above.
