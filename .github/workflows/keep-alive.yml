@@ -8,8 +8,9 @@ name: keep-alive
 
 on:
   schedule:
-    - cron: '*/5 * * * *'      # كل ٥ دقائق (GitHub قد يؤخّرها دقائق تحت الضغط)
-  workflow_dispatch:            # تشغيل يدوي عند الحاجة
+    # دقائق مُزاحة عن رأس الساعة: جدولة GitHub تتأخر أكثر عند :00 و :05
+    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
+  workflow_dispatch:
 
 concurrency:
   group: keep-alive
@@ -20,17 +21,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Wake the site and confirm it answers
+      - name: ping
         run: |
-          set -u
-          url="https://eventface.onrender.com/healthz"
-          for attempt in 1 2 3; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 90 "$url" || echo 000)
-            echo "attempt $attempt -> HTTP $code"
-            if [ "$code" = "200" ]; then
-              exit 0
+          for i in 1 2 3; do
+            if curl -fsS --max-time 45 https://eventface.onrender.com/healthz > /dev/null; then
+              echo "awake"; exit 0
             fi
-            sleep 25
+            echo "attempt $i failed, retrying"; sleep 20
           done
-          echo "the site did not answer 200 after three attempts"
-          exit 1
+          echo "site did not answer"; exit 1
