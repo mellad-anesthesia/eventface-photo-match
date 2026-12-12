@@ -204,10 +204,11 @@ def index_site(force=False):
                                 status="error", error=str(exc)[:300])
             done += 1
             db.update_job(job_id, done=done, faces=faces_total, skipped=skipped, errors=errors)
-        db.prune_photos(SITE_ID, seen)
+        pruned = db.prune_photos(SITE_ID, seen)
         db.finish_job(job_id, "done")
-        persist.save(DATA_DIR)
-        # persist.save يجلب مكتبة الرفع كاملة إلى الذاكرة؛ نعيد ما تحرّر إلى النظام فوراً
+        # الحفظ يبني أرشيفاً ويرفعه؛ لا داعي له حين لم يتغيّر شيء
+        if (done - skipped) or pruned:
+            persist.save(DATA_DIR)
         gc.collect()
         _trim_memory()
         return job_id
