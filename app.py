@@ -159,6 +159,19 @@ def public_url():
 _index_lock = threading.Lock()
 
 
+def _index_signature():
+    """بصمة محتوى الفهرس: تتغيّر فقط حين تدخل صورة أو تخرج أو تتغيّر وجوهها."""
+    with db._conn() as c:
+        rows = c.execute("SELECT id, source_id, n_faces, status FROM photos WHERE event_id=? ORDER BY id",
+                         (SITE_ID,)).fetchall()
+        nf = c.execute("SELECT COUNT(*) FROM faces WHERE event_id=?", (SITE_ID,)).fetchone()[0]
+    h = hashlib.sha256()
+    for r in rows:
+        h.update(("%s|%s|%s|%s\n" % (r["id"], r["source_id"], r["n_faces"], r["status"])).encode())
+    h.update(("faces=%d" % nf).encode())
+    return h.hexdigest()
+
+
 def index_site(force=False):
     """يفهرس صور المجلد المضبوط. خيط واحد، وواحد في كل مرة."""
     if not _index_lock.acquire(blocking=False):
@@ -206,9 +219,14 @@ def index_site(force=False):
             db.update_job(job_id, done=done, faces=faces_total, skipped=skipped, errors=errors)
         pruned = db.prune_photos(SITE_ID, seen)
         db.finish_job(job_id, "done")
-        # الحفظ يبني أرشيفاً ويرفعه؛ لا داعي له حين لم يتغيّر شيء
-        if (done - skipped) or pruned:
-            persist.save(DATA_DIR)
+        # الأرشيف يُبنى ويُرفع: لا نحفظ إلا إذا تغيّر محتوى الفهرس فعلاً
+        try:
+            sig = _index_signature()
+            if sig != db.get_setting("index_sig"):
+                persist.save(DATA_DIR)
+                db.set_setting("index_sig", sig)
+        except Exception as exc:
+            print("[eventface] تعذّر حفظ الأرشيف: %s" % exc, flush=True)
         gc.collect()
         _trim_memory()
         return job_id
